@@ -1,0 +1,7 @@
+namespace Osysharp.Webhooks;
+
+/// The active subscriptions, with who made each, and the events they take.
+public class ActiveHooks {
+  public List<WebhookSubscription> Subscriptions = [];
+  public List<WebhookSubscriptionEvent> Takes = [];
+}

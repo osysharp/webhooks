@@ -1,0 +1,9 @@
+namespace Osysharp.Webhooks;
+
+using Osysharp.Ui;
+
+/// One event in the editor — ticked when the subscription takes it; the parent keeps the list.
+component EventCheck(string label, bool on, Action onToggle) {
+  bool ticked = on;
+  render { Checkbox(label, value: ticked, onToggle: onToggle); }
+}

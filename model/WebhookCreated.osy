@@ -1,0 +1,8 @@
+namespace Osysharp.Webhooks;
+
+/// What making a subscription answers — its id, and the secret, shown ONCE.
+public class WebhookCreated {
+  public Guid Id;
+  /// The signing secret — `whsec_…`. Give it to the receiver now: it is never shown again.
+  public string Secret = "";
+}

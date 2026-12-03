@@ -56,6 +56,6 @@ void a_failed_document_is_removed_three_days_after_it_was_given_up_on() {
     Assert.Null(WebhookDelivery.Single().Answer);
     Assert.False(WebhookDelivery.Any(d => d.Body != null && d.Body.Contains("zeb-failed-4410")));
     Assert.Equal("Only a delivery that failed is sent again.",
-                 Assert.Throws<ValidationException>(() => SendWebhookAgain(WebhookDelivery.Single().Id)).Message);
+                 Assert.Throws<ValidationException>(() => WebhookDelivery.SendAgain(WebhookDelivery.Single().Id)).Message);
   }
 }

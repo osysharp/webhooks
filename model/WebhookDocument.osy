@@ -1,0 +1,12 @@
+namespace Osysharp.Webhooks;
+
+/// What a document about the app's record type `T` carries:
+///
+///     public class OrderDocument : WebhookDocument<Order> {
+///       public override string Data(Entity record, Event e) { return JsonSerializer.Serialize(DataOf((Order)record)); }
+///       public override string Line(Entity record) { return "Order " + ((Order)record).Number; }
+///     }
+public class WebhookDocument<T> : WebhookDocumentBase {
+  public string RecordName = typeof(T).FullName;
+  public override string Record { get { return RecordName; } }
+}

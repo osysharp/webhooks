@@ -1,0 +1,5 @@
+namespace Osysharp.Webhooks;
+
+/// Who manages webhooks — adds, tests, pauses and removes subscriptions, and reads the delivery log.
+/// `policy ManagesWebhooks => IsAdmin;`
+policy ManagesWebhooks;

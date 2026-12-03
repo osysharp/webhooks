@@ -1,0 +1,9 @@
+namespace Osysharp.Webhooks;
+
+/// One event a subscription may take — its name and what it reads as.
+public class WebhookEventChoice {
+  public string Name = "";
+  public string Label = "";
+  /// The record type it is about.
+  public string Source = "";
+}

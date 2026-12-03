@@ -1,0 +1,13 @@
+namespace Osysharp.Webhooks;
+
+/// A subscription was paused because its endpoint kept failing (or said it is gone) — the people who look after
+/// webhooks should look at it: `[On] void TellAdmins(WebhookPaused e) { NotifyAll(admins, e); }`.
+[Event("A webhook was paused")]
+public sealed class WebhookPaused {
+  public WebhookSubscription Subscription;
+  /// The last thing the endpoint said — "HTTP 503".
+  public string Why = "";
+  public override string Sentence() {
+    return Why != "" ? $"Paused: its endpoint kept failing — {Why}" : "Paused: its endpoint kept failing.";
+  }
+}

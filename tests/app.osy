@@ -7,7 +7,7 @@ app WebhooksKitTests {
   tests "**/*.test.osy";
   use Osysharp.Identity@0;
   // Endpoints are chosen by the workshop's people, at run time — any public host.
-  use Osysharp.Webhooks@0 { egress "*"; }
+  use Osysharp.Webhooks@1 { egress "*"; }
   use Osysharp.Workflow;
   use Osysharp.Ui;
   use Osysharp.Http;

@@ -1,0 +1,39 @@
+namespace Osysharp.Webhooks;
+
+using Osysharp.Ui;
+
+/// One subscription: its name, where it goes, what it takes, how it is doing, and what can be done with it.
+component WebhookRow(WebhookLine line, Action onEdit, Action onTest, Action onPause, Action onRoll, Action onRemove, Action onLog) {
+  render {
+    Row(gap: 3, align: Align.Start, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: line.Name,
+        opacity: line.Active ? 1 : 0.85) {
+      Box(pt: 1) {
+        if (!line.Active) { Lamp(tone: line.Paused == WebhookPause.Failing ? Tone.Danger : Tone.Warning); }
+        else if (line.Failing) { Lamp(live: true, tone: Tone.Warning); }
+        else { Lamp(lit: true, tone: Tone.Success); }
+      }
+      Stack(gap: 1, grow: 1, minW: "0") {
+        Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+          Text(line.Name, fontWeight: FontWeight.Medium);
+          if (!line.Active) { Badge(line.Paused == WebhookPause.Failing ? "Paused — failing" : "Paused",
+                                    tone: line.Paused == WebhookPause.Failing ? Tone.Danger : Tone.Warning); }
+          else if (line.Failing) { Badge("Retrying", tone: Tone.Warning); }
+        }
+        Text(line.Where, fontFamily: Font.Mono, fontSize: FontSize.Caption, color: Colors.TextSecondary,
+             overflow: Overflow.Hidden, textOverflow: TextOverflow.Ellipsis, whiteSpace: WhiteSpace.Nowrap, minW: "0");
+        Text(line.Events, fontSize: FontSize.Caption, color: Colors.TextSecondary, minW: "0");
+        Text(line.Health, fontSize: FontSize.Caption, color: line.Failing || line.Paused == WebhookPause.Failing ? Colors.Danger : Colors.TextMuted,
+             minW: "0");
+        Text("Signing secret " + line.SecretEnding, fontSize: FontSize.Caption, color: Colors.TextMuted);
+        Row(gap: 1, align: Align.Center, wrap: Wrapping.Wrap, mt: 1) {
+          Button("Edit", onPress: onEdit, tone: Tone.Ghost, size: Size.Sm);
+          Button("Send a test", onPress: onTest, tone: Tone.Ghost, size: Size.Sm);
+          Button(line.Active ? "Pause" : "Resume", onPress: onPause, tone: Tone.Ghost, size: Size.Sm);
+          Button("Roll the secret", onPress: onRoll, tone: Tone.Ghost, size: Size.Sm);
+          Button("Its deliveries", onPress: onLog, tone: Tone.Ghost, size: Size.Sm);
+          Button("Remove", onPress: onRemove, tone: Tone.Ghost, size: Size.Sm);
+        }
+      }
+    }
+  }
+}

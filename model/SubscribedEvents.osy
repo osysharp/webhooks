@@ -1,0 +1,13 @@
+namespace Osysharp.Webhooks;
+
+/// The events some ACTIVE subscription takes, by type — what `SendOut` hears. Kept by the platform until a subscription
+/// changes, so it is read once, not per event.
+internal List<string> SubscribedEvents() {
+  var names = WebhookSubscriptionEvent.Where(x => x.Subscription.Active).Select(x => x.Event).ToList();
+  List<string> types = [];
+  if (names.Count == 0) { return types; }
+  foreach (var info in Events.Catalog()) {
+    if (names.Contains(info.Name)) { types.Add(info.Type); }
+  }
+  return types;
+}

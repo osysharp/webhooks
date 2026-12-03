@@ -1,0 +1,32 @@
+namespace Osysharp.Webhooks;
+
+/// The one row the hourly clock runs on — made with the first subscription.
+public entity WebhookWatch {
+  WebhookWatchState State;
+  security {
+    allow read, create when ManagesWebhooks;
+    deny update;
+    deny delete;
+  }
+}
+
+/// Every hour: lines older than `KeepLog` leave the log.
+public workflow WebhookClock {
+  Tracks    = WebhookWatch.State;
+  Autostart = true;
+  Initial   = Watching;
+
+  event Stop();
+
+  state Watching {
+    subscribe Stop() as Stopping {
+      Finished {
+        Within = TimeSpan.FromDays(36500);
+        Remind Tick(After = TimeSpan.FromHours(1), ThenEvery = TimeSpan.FromHours(1)) { WebhookDelivery.SweepLog(DurableClock.UtcNow); }
+        Unfinished { }
+      }
+    }
+    on Stopping() { goto Stopped; }
+  }
+  terminal cancel Stopped { }
+}

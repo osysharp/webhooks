@@ -16,7 +16,7 @@ void removing_a_subscription_reads_the_same_however_long_its_log_is() {
   var fewStatements = 0;
   runas (Mia) {
     var mark = Cost.Mark();
-    RemoveWebhook(few.Id);
+    WebhookSubscription.Unsubscribe(few.Id);
     fewRows = Cost.RowsReadSince(mark);
     fewStatements = Cost.StatementsSince(mark);
   }
@@ -24,7 +24,7 @@ void removing_a_subscription_reads_the_same_however_long_its_log_is() {
   for (var i = 1; i <= 20; i++) { Booked("Cycle " + i); }
   runas (Mia) {
     var mark = Cost.Mark();
-    RemoveWebhook(many.Id);
+    WebhookSubscription.Unsubscribe(many.Id);
     var manyRows = Cost.RowsReadSince(mark);
     var manyStatements = Cost.StatementsSince(mark);
     Log.Information("RemoveWebhook: " + fewRows + " rows read / " + fewStatements + " statements with two lines, "

@@ -1,0 +1,12 @@
+namespace Osysharp.Webhooks;
+
+/// One event a subscription takes — its name ("repair-ready").
+[Unique(Subscription, Event)]
+public entity WebhookSubscriptionEvent {
+  [Required] WebhookSubscription Subscription;
+  [Required, MaxLength(140)] string Event;
+  security {
+    allow read, create, delete when ManagesWebhooks;
+    deny update;
+  }
+}

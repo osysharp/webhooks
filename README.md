@@ -10,7 +10,7 @@ about a record can be subscribed to, under the name its class gives it. You say 
 want your own API shape of a record sent rather than its type and id.
 
 ```osy
-use Osysharp.Webhooks@0 { egress "*"; }      // endpoints are chosen by your administrators — any public host
+use Osysharp.Webhooks@1 { egress "*"; }      // endpoints are chosen by your administrators — any public host
 
 policy ManagesWebhooks => IsAdmin;           // who adds, tests, pauses and removes them
 
@@ -41,7 +41,7 @@ An event goes out under its class's name: your `ReadyForPickup` as `ready-for-pi
 |---|---|
 | **Events** | every event about a record — your app's and every kit's — each by its label. An event no subscription takes costs nothing: the kit hears only the events some active subscription takes, so it is not even written; a subscription made now is sent the very next one, and the subscriptions of the events one commit raised are read once between them |
 | **After the commit, off the request** | each document is built once the work that raised the event is saved, so nothing is sent about work that was rolled back, and every retry sends the same bytes; it is posted by a run of its own, so a slow endpoint never holds anybody's click |
-| **Signed** | the [Standard Webhooks](https://www.standardwebhooks.com) scheme: `webhook-id` (the same on every retry, so a receiver drops a repeat), `webhook-timestamp`, and `webhook-signature: v1,<base64 HMAC-SHA256 of "id.timestamp.body">` under the subscription's own secret. Every Standard Webhooks library verifies it; an Osy# receiver calls `VerifyWebhook` |
+| **Signed** | the [Standard Webhooks](https://www.standardwebhooks.com) scheme: `webhook-id` (the same on every retry, so a receiver drops a repeat), `webhook-timestamp`, and `webhook-signature: v1,<base64 HMAC-SHA256 of "id.timestamp.body">` under the subscription's own secret. Every Standard Webhooks library verifies it; an Osy# receiver calls `WebhookSubscription.Verify` |
 | **The secret, shown once** | minted by the kit, shown to the person who made the subscription in that one moment, and kept sealed. Rolling it keeps the old secret signing beside the new one for a day, so a receiver moves over without missing a delivery. The endpoint's address is sealed too: the page shows its host and last characters |
 | **Retries** | refused (any answer but 2xx, or no answer) and it is tried again after 1, 2, 4, 8 minutes… — ten tries over about eight and a half hours by default, then given up on. An endpoint that answers `410 Gone` is given up on at once |
 | **Failing endpoints** | a subscription whose deliveries are given up on five times in a row is paused, says why on its row, and `WebhookPaused` is raised, so your app can tell someone (it says itself: "Paused: its endpoint kept failing — HTTP 503"). Resume it once the endpoint is fixed |
@@ -62,7 +62,7 @@ An event goes out under its class's name: your `ReadyForPickup` as `ready-for-pi
 ## Checking a signature on the receiving end
 
 ```osy
-var ok = VerifyWebhook(Secret.RepairsHook,
+var ok = WebhookSubscription.Verify(Secret.RepairsHook,
   Request.Header("webhook-id") ?? "", Request.Header("webhook-timestamp") ?? "",
   Request.Header("webhook-signature") ?? "", Request.RawBody ?? "");
 ```
@@ -98,7 +98,7 @@ void removing_a_subscription_reads_the_same_however_long_its_log_is() {
   var fewStatements = 0;
   runas (Mia) {
     var mark = Cost.Mark();
-    RemoveWebhook(few.Id);
+    WebhookSubscription.Unsubscribe(few.Id);
     fewRows = Cost.RowsReadSince(mark);
     fewStatements = Cost.StatementsSince(mark);
   }
@@ -106,7 +106,7 @@ void removing_a_subscription_reads_the_same_however_long_its_log_is() {
   for (var i = 1; i <= 20; i++) { Booked("Cycle " + i); }
   runas (Mia) {
     var mark = Cost.Mark();
-    RemoveWebhook(many.Id);
+    WebhookSubscription.Unsubscribe(many.Id);
     var manyRows = Cost.RowsReadSince(mark);
     var manyStatements = Cost.StatementsSince(mark);
     Log.Information("RemoveWebhook: " + fewRows + " rows read / " + fewStatements + " statements with two lines, "
@@ -161,7 +161,7 @@ void a_failed_document_is_removed_three_days_after_it_was_given_up_on() {
     Assert.Null(WebhookDelivery.Single().Answer);
     Assert.False(WebhookDelivery.Any(d => d.Body != null && d.Body.Contains("zeb-failed-4410")));
     Assert.Equal("Only a delivery that failed is sent again.",
-                 Assert.Throws<ValidationException>(() => SendWebhookAgain(WebhookDelivery.Single().Id)).Message);
+                 Assert.Throws<ValidationException>(() => WebhookDelivery.SendAgain(WebhookDelivery.Single().Id)).Message);
   }
 }
 ```

@@ -1,5 +1,5 @@
 // SIGNING — every document is signed the Standard Webhooks way under its subscription's own secret, and the receiver's
-// check (`VerifyWebhook`) accepts it as sent and refuses it changed by one character, under another secret, with
+// check (`WebhookSubscription.Verify`) accepts it as sent and refuses it changed by one character, under another secret, with
 // another id, or replayed later. The secret is shown once and kept nowhere in the clear; rolling it keeps the old one
 // signing beside the new for a day.
 using Osysharp.Identity;
@@ -18,7 +18,7 @@ void every_document_is_signed_and_the_receivers_check_accepts_it() {
   Assert.Equal("https://hooks.example.test/workshop/b00k1ng", got.Url);
   Assert.StartsWith("msg_", got.MessageId);
   Assert.StartsWith("v1,", got.Signature);
-  Assert.True(VerifyWebhook(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
+  Assert.True(WebhookSubscription.Verify(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
   // The document: its event by name, when, and the app's own data.
   Assert.StartsWith("{\"type\":\"repair-booked\",\"timestamp\":\"2030-05-06T09:00:00Z\",\"data\":{", got.Body);
   Assert.Contains("Cargo bike, Bullitt", got.Body);
@@ -38,19 +38,19 @@ void a_tampered_document_is_refused_by_the_receivers_check() {
   Booked("Cargo bike, Bullitt");
   var got = Received.Single();
   // One character changed in the body.
-  Assert.False(VerifyWebhook(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body.Replace("Bullitt", "Bullitт")));
+  Assert.False(WebhookSubscription.Verify(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body.Replace("Bullitt", "Bullitт")));
   // Another subscription's secret.
-  Assert.False(VerifyWebhook(NewWebhookSecret(), got.MessageId, got.Timestamp, got.Signature, got.Body));
+  Assert.False(WebhookSubscription.Verify(WebhookSubscription.NewSecret(), got.MessageId, got.Timestamp, got.Signature, got.Body));
   // The signature lifted onto another message id.
-  Assert.False(VerifyWebhook(made.Secret, "msg_00000000000000000000000000000000", got.Timestamp, got.Signature, got.Body));
+  Assert.False(WebhookSubscription.Verify(made.Secret, "msg_00000000000000000000000000000000", got.Timestamp, got.Signature, got.Body));
   // Nothing signed at all.
-  Assert.False(VerifyWebhook(made.Secret, got.MessageId, got.Timestamp, "", got.Body));
+  Assert.False(WebhookSubscription.Verify(made.Secret, got.MessageId, got.Timestamp, "", got.Body));
   // Still good four minutes on…
   TestClock.Advance(TimeSpan.FromMinutes(4));
-  Assert.True(VerifyWebhook(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
+  Assert.True(WebhookSubscription.Verify(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
   // …and refused as a replay ten minutes on.
   TestClock.Advance(TimeSpan.FromMinutes(6));
-  Assert.False(VerifyWebhook(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
+  Assert.False(WebhookSubscription.Verify(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
 }
 
 /// A rolled secret signs every document from then on — and the old one signs beside it for a day, so a receiver still
@@ -61,19 +61,19 @@ void a_rolled_secret_signs_beside_the_old_one_for_a_day() {
   Http.Post.Stub((url, body, headers) => Answer(url, body, headers, 200));
   var made = Subscribe();
   var rolled = "";
-  runas (Mia) { rolled = RollWebhookSecret(made.Id); }
+  runas (Mia) { rolled = WebhookSubscription.RollSecret(made.Id); }
   Assert.NotEqual(made.Secret, rolled);
   Booked("Gravel bike");
   var first = Received.Single();
   Assert.Equal(2, first.Signature.Split(" ").Length);
-  Assert.True(VerifyWebhook(rolled, first.MessageId, first.Timestamp, first.Signature, first.Body));
-  Assert.True(VerifyWebhook(made.Secret, first.MessageId, first.Timestamp, first.Signature, first.Body));
+  Assert.True(WebhookSubscription.Verify(rolled, first.MessageId, first.Timestamp, first.Signature, first.Body));
+  Assert.True(WebhookSubscription.Verify(made.Secret, first.MessageId, first.Timestamp, first.Signature, first.Body));
   TestClock.Advance(TimeSpan.FromHours(25));
   Booked("Tandem");
   var later = Received.Single(r => r.Body.Contains("Tandem"));
   Assert.Equal(1, later.Signature.Split(" ").Length);
-  Assert.True(VerifyWebhook(rolled, later.MessageId, later.Timestamp, later.Signature, later.Body));
-  Assert.False(VerifyWebhook(made.Secret, later.MessageId, later.Timestamp, later.Signature, later.Body));
+  Assert.True(WebhookSubscription.Verify(rolled, later.MessageId, later.Timestamp, later.Signature, later.Body));
+  Assert.False(WebhookSubscription.Verify(made.Secret, later.MessageId, later.Timestamp, later.Signature, later.Body));
 }
 
 /// The secret, and the endpoint's path, are kept nowhere in the clear — not on the subscription, not on a delivery,

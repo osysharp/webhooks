@@ -1,0 +1,9 @@
+namespace Osysharp.Webhooks;
+
+/// Why a subscription is not being sent anything. ⚠ Appended, never inserted: an enum is stored by position.
+public enum WebhookPause {
+  /// A person paused it.
+  [Label("Paused")] ByPerson,
+  /// It was given up on too many times in a row (`PauseAfter`), or its endpoint answered that it is gone.
+  [Label("Paused — its endpoint kept failing")] Failing,
+}

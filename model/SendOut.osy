@@ -1,0 +1,50 @@
+namespace Osysharp.Webhooks;
+
+// DELIVERY — every event the app raises about a record is heard here, after the commit that raised it, and becomes one
+// document per subscription that takes it; each document is posted, signed, until its endpoint takes it or the attempts
+// run out. Every attempt is on the delivery's line in the log; the document itself is kept only `KeepBodies` after the
+// delivery ends.
+//
+// ⚑ AFTER THE COMMIT, NEVER BEFORE — AND NEVER IN THE REQUEST. The documents are built once the work that raised the
+//   event is committed, so nothing is sent about work that was rolled back, and each reads the record as it was
+//   committed. The POST is not made here: each document is a `WebhookDelivery` row whose run sends it on a clock due at
+//   once, off the request that raised the event, so a slow or failing endpoint never holds anybody's click.
+// ⚑ AN EVENT NO SUBSCRIPTION TAKES COSTS NOTHING. `SendOut` says which events it cares about
+//   (`[Interest(nameof(SubscribedEvents))]`) — the ones some active subscription takes — and the platform keeps that
+//   answer until a subscription changes, so an event nobody subscribed to is never written, delivered or read for. The
+//   subscriptions of the events one commit raised are read ONCE between them (`ActiveWebhooks`, `[OncePerDelivery]`).
+
+/// Every event about a record is sent to each ACTIVE subscription that takes it and whose maker may read the record.
+/// A subscription its maker could not read the record through is sent nothing about it — not even that it happened.
+[On]
+[Interest(nameof(SubscribedEvents))]
+internal void SendOut(Event e) {
+  var record = Events.About(e);
+  if (record == null) { return; }
+  var name = Events.Name(e);
+  var hooks = ActiveWebhooks();
+  var taking = hooks.Takes.Where(x => x.Event == name).Select(x => x.Subscription.Id).ToList();
+  var subs = hooks.Subscriptions.Where(s => taking.Contains(s.Id)).ToList();
+  if (subs.Count == 0) { return; }
+  var document = WebhookEvents.DocumentFor(Records.Type(record!));
+  var delivery = Events.Delivery();
+  var at = delivery == null ? DateTime.UtcNow : delivery!.RaisedAt;
+  string? data = null;
+  string? about = null;
+  foreach (var s in subs) {
+    // SECURITY-INVARIANT(webhook-sends-only-what-its-maker-may-read): a document about a record goes only to a
+    // subscription whose maker may read that record under their own rules — a subscription is never a way round them.
+    // Guarded by tests/security.test.osy (a_subscription_is_never_sent_a_record_its_maker_may_not_read).
+    if (!Records.MayRead(s.Owner, record!)) { continue; }
+    if (data == null) { data = document.Data(record!, e) ?? ""; }
+    if (data == "") { return; }
+    if (about == null) {
+      var line = document.Line(record!) ?? "";
+      about = line != "" ? line : Records.Noun(record!);
+    }
+    new WebhookDelivery {
+      Subscription = s, SubscriptionName = s.Name, Host = s.Host, Event = name, Record = record, About = WebhookWords.Clip(about!, 200),
+      At = DateTime.UtcNow, Body = WebhookDelivery.Envelope(name, at, data!),
+    };
+  }
+}

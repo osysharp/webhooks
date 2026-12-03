@@ -11,7 +11,7 @@ using Osysharp.Http;
 void a_subscription_is_never_sent_a_record_its_maker_may_not_read() {
   Http.Post.Stub((url, body, headers) => Answer(url, body, headers, 200));
   Subscribe("Mia's sheet", "https://sheets.example.test/mia");
-  runas (Olga) { AddWebhook("Olga's sheet", "https://sheets.example.test/olga", ["repair-booked"]); }
+  runas (Olga) { WebhookSubscription.Subscribe("Olga's sheet", "https://sheets.example.test/olga", ["repair-booked"]); }
   runas (Olga) { BookRepair("Police bike 17", "station@police.example.test", confidential: true); }
   Background.Settle();
   Assert.Equal(0, Received.Count(r => r.Url == "https://sheets.example.test/mia"));
@@ -30,7 +30,7 @@ void a_subscription_is_made_in_its_makers_own_name() {
     Assert.Denied(() => {
       new WebhookSubscription { Name = "Borrowed", Owner = Person.Single(p => p.Email == "olga@workshop.test"),
                                 SealedUrl = Crypto.Encrypt("https://evil.example.test/x"), Host = "evil.example.test",
-                                SealedSecret = Crypto.Encrypt(NewWebhookSecret()) };
+                                SealedSecret = Crypto.Encrypt(WebhookSubscription.NewSecret()) };
       UnitOfWork.Commit();
     });
   }
@@ -46,7 +46,7 @@ void only_those_who_manage_webhooks_see_them_and_nobody_edits_the_log() {
   runas (Tom) {
     Assert.Equal(0, WebhookSubscription.Count());
     Assert.Equal(0, WebhookDelivery.Count());
-    Assert.Denied(() => AddWebhook("Mine", "https://hooks.example.test/tom", ["repair-booked"]));
+    Assert.Denied(() => WebhookSubscription.Subscribe("Mine", "https://hooks.example.test/tom", ["repair-booked"]));
   }
   runas (Mia) {
     Assert.Denied(() => {
@@ -69,7 +69,7 @@ void a_host_outside_the_organizations_allowed_hosts_is_refused_when_added_and_st
     : "`Osysharp.Webhooks` cannot reach `sheets.elsewhere.test`. Add `sheets.elsewhere.test` to your organization's allowed hosts if this app should reach it.");
   runas (Mia) {
     Assert.Equal("`Osysharp.Webhooks` cannot reach `sheets.elsewhere.test`. Add `sheets.elsewhere.test` to your organization's allowed hosts if this app should reach it.",
-                 Assert.Throws<ValidationException>(() => AddWebhook("Sheet", "https://sheets.elsewhere.test/in", ["repair-booked"])).Message);
+                 Assert.Throws<ValidationException>(() => WebhookSubscription.Subscribe("Sheet", "https://sheets.elsewhere.test/in", ["repair-booked"])).Message);
     Assert.Equal(0, WebhookSubscription.Count());
   }
   Subscribe();

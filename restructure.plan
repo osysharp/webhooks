@@ -1,0 +1,333 @@
+# restructure.plan — Osysharp.Webhooks
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 70 declarations: 42 given a home (9 as instance members, 2 beside their type), 0 tied, 0 with no home, 28 stay.
+# names: 19 renamed, 0 need a name, 21 keep theirs.
+
+## dependents — 1 project uses the package: read for what they name, rewritten by --apply, checked and tested with it
+../../Apps/harbour      app
+
+## docs — 3 pages read, 28 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/project/package.md
+../../Docs/reference/ui/webhooks-kit.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:33
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:45
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:50
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:300
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:1282
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/webhooks-kit.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/webhooks-kit.md:63
+# left untouched, does not parse as Osy#: README.md:13
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:10: ChangeWebhook
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:130: SendTestWebhook
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:131: SendTestWebhook
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:135: SendWebhookAgain
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:136: SendWebhookAgain
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:139: SendWebhookAgain
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:13: CheckedEvents
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:142: SendWebhookAgain
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:145: SendWebhookAgain
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:149: SubscriptionById
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:14: CheckedEvents
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:150: SubscriptionById
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:18: CheckedEvents
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:198: WebhookRetentionWords
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:199: WebhookRetentionWords
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:200: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:201: WebhookRetentionWords
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:22: CheckedUrl
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:23: CheckedUrl
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:27: CheckedUrl
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:30: CheckedUrl
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:33: CheckedUrl
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:36: CheckedUrl
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:40: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:41: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:42: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:44: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:45: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:47: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:49: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:51: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:53: Days
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:56: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:57: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:59: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:61: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:63: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:65: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:66: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:68: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:70: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:72: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:74: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:76: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:78: HealthOf
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:7: AddWebhook
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:81: NewWebhookSecret
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:82: NewWebhookSecret
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:84: NewWebhookSecret
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:8: AddWebhook
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:10: ChangeWebhook
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:130: SendTestWebhook
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:131: SendTestWebhook
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:135: SendWebhookAgain
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:136: SendWebhookAgain
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:139: SendWebhookAgain
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:13: CheckedEvents
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:142: SendWebhookAgain
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:145: SendWebhookAgain
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:149: SubscriptionById
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:14: CheckedEvents
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:150: SubscriptionById
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:18: CheckedEvents
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:198: WebhookRetentionWords
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:199: WebhookRetentionWords
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:200: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:201: WebhookRetentionWords
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:22: CheckedUrl
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:23: CheckedUrl
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:27: CheckedUrl
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:30: CheckedUrl
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:33: CheckedUrl
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:36: CheckedUrl
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:40: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:41: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:42: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:44: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:45: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:47: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:49: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:51: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:53: Days
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:56: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:57: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:59: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:61: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:63: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:65: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:66: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:68: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:70: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:72: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:74: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:76: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:78: HealthOf
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:7: AddWebhook
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:81: NewWebhookSecret
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:82: NewWebhookSecret
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:84: NewWebhookSecret
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:8: AddWebhook
+# ../../Docs/reference/project/package.md:31: Signature
+# ../../Docs/reference/ui/webhooks-kit.md:14: VerifyWebhook
+# ../../Docs/reference/ui/webhooks-kit.md:14: WebhookEventChoices
+# ../../Docs/reference/ui/webhooks-kit.md:41: Signature
+# model/Delivery.osy:408: VerifyWebhook
+
+## homes — name, kind, home, as; why; how many references name it
+AddWebhook                function  -> WebhookSubscription static              # pinned · 13 references in 5 files
+Blocked                   function  -> WebhookDelivery     instance (d)        # first parameter · 1 reference in 1 file
+ChangeWebhook             function  -> WebhookSubscription static              # pinned · 1 reference in 1 file
+CheckedEvents             function  -> WebhookEvents       static              # pinned · 2 references in 1 file
+CheckedUrl                function  -> WebhookSubscription static              # pinned · 2 references in 1 file
+Clip                      function  -> WebhookWords        static              # pinned · 6 references in 2 files
+Days                      function  -> WebhookWords        static              # pinned · 2 references in 1 file
+DocumentFor               function  -> WebhookEvents       static              # pinned · 2 references in 1 file
+Ending                    function  -> WebhookSubscription static              # its users · 2 references in 1 file
+Envelope                  function  -> WebhookDelivery     static              # its users · 2 references in 1 file
+GiveUp                    function  -> WebhookDelivery     instance (d)        # first parameter · 2 references in 1 file
+HealthOf                  function  -> WebhookSubscription instance (s)        # first parameter · 2 references in 2 files
+HostOf                    function  -> WebhookSubscription static              # its users · 3 references in 1 file
+Indent                    function  -> WebhookWords        static              # pinned · 3 references in 1 file
+IndentedJson              function  -> WebhookWords        static              # pinned · 3 references in 2 files
+KeptFor                   function  -> WebhookDelivery     instance (d)        # first parameter · 1 reference in 1 file
+MoveWebhook               function  -> WebhookSubscription static              # pinned · 1 reference in 1 file
+NewWebhookSecret          function  -> WebhookSubscription static              # pinned · 4 references in 3 files
+NotAllowed                function  -> WebhookDelivery     instance (d)        # first parameter · 1 reference in 1 file
+PauseWebhook              function  -> WebhookSubscription static              # pinned · 2 references in 2 files
+RemoveBody                function  -> WebhookDelivery     instance (d)        # first parameter · 2 references in 1 file
+RemoveWebhook             function  -> WebhookSubscription static              # pinned · 4 references in 3 files
+ResumeWebhook             function  -> WebhookSubscription static              # pinned · 3 references in 2 files
+RollWebhookSecret         function  -> WebhookSubscription static              # pinned · 2 references in 2 files
+SendTestWebhook           function  -> WebhookDelivery     static              # names it most · 2 references in 2 files
+SendWebhookAgain          function  -> WebhookDelivery     static              # names it most · 4 references in 3 files
+Signature                 function  -> WebhookSubscription static              # its users · 4 references in 2 files
+SignaturesFor             function  -> WebhookSubscription instance (s)        # first parameter · 1 reference in 1 file
+SubscriptionById          function  -> WebhookSubscription static              # returns its type · 7 references in 2 files
+SweepWebhookLog           function  -> WebhookDelivery     static              # names it most · 1 reference in 1 file
+TailOf                    function  -> WebhookSubscription static              # its users · 2 references in 1 file
+TryToDeliver              function  -> WebhookDelivery     instance (d)        # first parameter · 1 reference in 1 file
+UnixSeconds               function  -> WebhookDelivery     static              # pinned · 2 references in 1 file
+VerifyWebhook             function  -> WebhookSubscription static              # pinned · 14 references in 3 files
+WaitAfter                 function  -> WebhookDelivery     static              # its users · 7 references in 3 files
+WebhookEventChoices       function  -> WebhookEvents       static              # pinned · 5 references in 5 files
+WebhookEventWords         function  -> WebhookWords        static              # pinned · 2 references in 1 file
+WebhookLines              function  -> WebhookSubscription static              # pinned · 1 reference in 1 file
+WebhookRetentionWords     function  -> WebhookWords        static              # pinned · 1 reference in 1 file
+WhyNotSent                function  -> WebhookDelivery     instance (d)        # first parameter · 1 reference in 1 file
+
+## beside — a workflow stays its own type, in its tracked entity's file
+WebhookClock              workflow  -> WebhookWatch        # it tracks WebhookWatch; a workflow stays its own type
+WebhookSending            workflow  -> WebhookDelivery     # it tracks WebhookDelivery; a workflow stays its own type
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+SendOut                   function  -> model/SendOut.osy        # from model/Delivery.osy
+SubscribedEvents          function  -> model/SubscribedEvents.osy # from model/Delivery.osy
+ActiveHooks               class     -> model/ActiveHooks.osy    # from model/Delivery.osy
+ActiveWebhooks            function  -> model/ActiveWebhooks.osy # from model/Delivery.osy
+WebhookDeliveryState      enum      -> model/WebhookDeliveryState.osy # from model/Delivery.osy
+WebhookOutcome            enum      -> model/WebhookOutcome.osy # from model/Delivery.osy
+WebhookDelivery           entity    -> model/WebhookDelivery.osy # from model/Delivery.osy
+WebhookWatchState         enum      -> model/WebhookWatchState.osy # from model/Delivery.osy
+WebhookWatch              entity    -> model/WebhookWatch.osy   # from model/Delivery.osy
+WebhookSending            workflow  -> model/WebhookDelivery.osy # from model/Delivery.osy
+WebhookClock              workflow  -> model/WebhookWatch.osy   # from model/Delivery.osy
+WebhookSettingsSections   class     -> model/WebhookSettingsSections.osy # from model/Settings.osy
+WebhooksSettings          component -> model/WebhooksSettings.osy # from model/Settings.osy
+WebhookLine               class     -> model/WebhookLine.osy    # from model/Settings.osy
+WebhookSubscriptions      component -> model/WebhookSubscriptions.osy # from model/Settings.osy
+EventCheck                component -> model/EventCheck.osy     # from model/Settings.osy
+WebhookRow                component -> model/WebhookRow.osy     # from model/Settings.osy
+WebhookDeliveryRow        component -> model/WebhookDeliveryRow.osy # from model/Settings.osy
+ManagesWebhooks           policy    -> model/ManagesWebhooks.osy # from model/Setup.osy
+WebhooksSetup             class     -> model/WebhooksSetup.osy  # from model/Setup.osy
+WebhookDocumentBase       class     -> model/WebhookDocumentBase.osy # from model/Setup.osy
+WebhookDocument           class     -> model/WebhookDocument.osy # from model/Setup.osy
+WebhookPaused             class     -> model/WebhookPaused.osy  # from model/Setup.osy
+WebhookEventChoice        class     -> model/WebhookEventChoice.osy # from model/Setup.osy
+WebhookPause              enum      -> model/WebhookPause.osy   # from model/Subscriptions.osy
+WebhookSubscription       entity    -> model/WebhookSubscription.osy # from model/Subscriptions.osy
+WebhookSubscriptionEvent  entity    -> model/WebhookSubscriptionEvent.osy # from model/Subscriptions.osy
+WebhookCreated            class     -> model/WebhookCreated.osy # from model/Subscriptions.osy
+
+## stays
+ActiveHooks               class     # kept a type of its own: your `keep` line
+ActiveWebhooks            function  # `[OncePerDelivery]` keeps it a top-level function: a class's member may not carry it
+EventCheck                component # a type of its own
+ManagesWebhooks           policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+SendOut                   function  # `[Interest]` keeps it a top-level function: a class's member may not carry it
+SubscribedEvents          function  # `[Interest]` on `SendOut` reads it beside its handler; it stays with it
+WebhookCreated            class     # kept a type of its own: your `keep` line
+WebhookDelivery           entity    # a type of its own
+WebhookDeliveryRow        component # a type of its own
+WebhookDeliveryState      enum      # an enum keeps its name and place (it may type a stored field)
+WebhookDocument           class     # kept a type of its own: your `keep` line
+WebhookDocumentBase       class     # a class with behaviour stays its own type
+WebhookEventChoice        class     # kept a type of its own: your `keep` line
+WebhookEvents             class     # a class with behaviour stays its own type
+WebhookLine               class     # kept a type of its own: your `keep` line
+WebhookOutcome            enum      # an enum keeps its name and place (it may type a stored field)
+WebhookPause              enum      # an enum keeps its name and place (it may type a stored field)
+WebhookPaused             class     # a class with behaviour stays its own type
+WebhookRow                component # a type of its own
+WebhookSettingsSections   class     # a class with behaviour stays its own type
+WebhookSubscription       entity    # a type of its own
+WebhookSubscriptionEvent  entity    # a type of its own
+WebhookSubscriptions      component # a type of its own
+WebhookWatch              entity    # a type of its own
+WebhookWatchState         enum      # an enum keeps its name and place (it may type a stored field)
+WebhookWords              class     # a class with behaviour stays its own type
+WebhooksSettings          component # a type of its own
+WebhooksSetup             class     # its full name is a stored key — `Osysharp.Webhooks.WebhooksSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+Blocked
+CheckedUrl
+Days
+Ending
+GiveUp
+HostOf
+Indent
+KeptFor
+NotAllowed
+RemoveBody
+TailOf
+TryToDeliver
+WhyNotSent
+
+## pins
+pin AddWebhook -> WebhookSubscription
+pin ChangeWebhook -> WebhookSubscription
+pin CheckedEvents -> WebhookEvents
+pin CheckedUrl -> WebhookSubscription
+pin Clip -> WebhookWords
+pin Days -> WebhookWords
+pin DocumentFor -> WebhookEvents
+pin Indent -> WebhookWords
+pin IndentedJson -> WebhookWords
+pin MoveWebhook -> WebhookSubscription
+pin NewWebhookSecret -> WebhookSubscription
+pin PauseWebhook -> WebhookSubscription
+pin RemoveWebhook -> WebhookSubscription
+pin ResumeWebhook -> WebhookSubscription
+pin RollWebhookSecret -> WebhookSubscription
+pin UnixSeconds -> WebhookDelivery
+pin VerifyWebhook -> WebhookSubscription
+pin WebhookEventChoices -> WebhookEvents
+pin WebhookEventWords -> WebhookWords
+pin WebhookLines -> WebhookSubscription
+pin WebhookRetentionWords -> WebhookWords
+keep ActiveHooks
+keep WebhookCreated
+keep WebhookDocument
+keep WebhookEventChoice
+keep WebhookLine
+private Indent
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AddWebhook                WebhookSubscription.AddWebhook         WebhookSubscription.Subscribe          # yours
+Blocked                   d.Blocked                              d.Blocked
+ChangeWebhook             WebhookSubscription.ChangeWebhook      WebhookSubscription.Edit               # yours
+CheckedEvents             WebhookEvents.CheckedEvents            WebhookEvents.Checked                  # yours
+CheckedUrl                WebhookSubscription.CheckedUrl         WebhookSubscription.CheckedUrl
+Clip                      WebhookWords.Clip                      WebhookWords.Clip
+Days                      WebhookWords.Days                      WebhookWords.Days
+DocumentFor               WebhookEvents.DocumentFor              WebhookEvents.DocumentFor
+Ending                    WebhookSubscription.Ending             WebhookSubscription.Ending
+Envelope                  WebhookDelivery.Envelope               WebhookDelivery.Envelope
+GiveUp                    d.GiveUp                               d.GiveUp
+HealthOf                  s.HealthOf                             s.Health                               # yours
+HostOf                    WebhookSubscription.HostOf             WebhookSubscription.HostOf
+Indent                    WebhookWords.Indent                    WebhookWords.Indent
+IndentedJson              WebhookWords.IndentedJson              WebhookWords.IndentedJson
+KeptFor                   d.KeptFor                              d.KeptFor
+MoveWebhook               WebhookSubscription.MoveWebhook        WebhookSubscription.Move               # yours
+NewWebhookSecret          WebhookSubscription.NewWebhookSecret   WebhookSubscription.NewSecret          # yours
+NotAllowed                d.NotAllowed                           d.NotAllowed
+PauseWebhook              WebhookSubscription.PauseWebhook       WebhookSubscription.Pause              # yours
+RemoveBody                d.RemoveBody                           d.RemoveBody
+RemoveWebhook             WebhookSubscription.RemoveWebhook      WebhookSubscription.Unsubscribe        # yours
+ResumeWebhook             WebhookSubscription.ResumeWebhook      WebhookSubscription.Resume             # yours
+RollWebhookSecret         WebhookSubscription.RollWebhookSecret  WebhookSubscription.RollSecret         # yours
+SendTestWebhook           WebhookDelivery.SendTestWebhook        WebhookDelivery.SendTest               # yours
+SendWebhookAgain          WebhookDelivery.SendWebhookAgain       WebhookDelivery.SendAgain              # yours
+Signature                 WebhookSubscription.Signature          WebhookSubscription.Signature
+SignaturesFor             s.SignaturesFor                        s.SignaturesFor
+SubscriptionById          WebhookSubscription.ById               WebhookSubscription.ById
+SweepWebhookLog           WebhookDelivery.SweepWebhookLog        WebhookDelivery.SweepLog               # yours
+TailOf                    WebhookSubscription.TailOf             WebhookSubscription.TailOf
+TryToDeliver              d.TryToDeliver                         d.TryToDeliver
+UnixSeconds               WebhookDelivery.UnixSeconds            WebhookDelivery.UnixSeconds
+VerifyWebhook             WebhookSubscription.VerifyWebhook      WebhookSubscription.Verify             # yours
+WaitAfter                 WebhookDelivery.WaitAfter              WebhookDelivery.WaitAfter
+WebhookEventChoices       WebhookEvents.EventChoices             WebhookEvents.Choices                  # yours
+WebhookEventWords         WebhookWords.EventWords                WebhookWords.EventWords
+WebhookLines              WebhookSubscription.WebhookLines       WebhookSubscription.Lines              # needs a name: one word (candidate `Lines`); yours
+WebhookRetentionWords     WebhookWords.RetentionWords            WebhookWords.RetentionWords
+WhyNotSent                d.WhyNotSent                           d.WhyNotSent

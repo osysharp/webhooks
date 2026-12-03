@@ -1,0 +1,21 @@
+namespace Osysharp.Webhooks;
+
+using Osysharp.Ui;
+
+// THE WEBHOOKS PAGE — the endpoints the app sends its events to, each with how it is doing, and the delivery log: every
+// document sent, every try, what the endpoint answered, and "send again" for one that failed while its document is kept.
+//
+// ⚑ A FAILURE IS SAID WHERE IT IS SEEN. A subscription whose endpoint is down says so on its own row — "Last try
+//   refused: HTTP 503", "Paused — its endpoint kept failing", with Resume — and the log can be narrowed to what failed.
+//   Nothing on this page reads a URL or a secret back: the host, the URL's last characters and the secret's ending are
+//   what tell two apart.
+
+/// The Webhooks part of the app's settings area — for those who manage them. Discovered, never wired.
+public class WebhookSettingsSections : ISettingsProvider {
+  public SettingsLink[] Sections() {
+    return [
+      new SettingsLink { Label = "Webhooks", To = "/settings/webhooks", Group = "Integrations", Icon = Icons.Link, Order = 80,
+                         Shown = ManagesWebhooks, Hint = "Tell other systems when something happens here." },
+    ];
+  }
+}

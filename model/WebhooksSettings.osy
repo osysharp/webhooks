@@ -1,0 +1,8 @@
+namespace Osysharp.Webhooks;
+
+using Osysharp.Ui;
+
+/// The webhooks, as a settings page.
+[Route("/settings/webhooks")] [Layout(SettingsFrame)] [Authorize(ManagesWebhooks)] [Render(CSR)] [Title("Webhooks")]
+[Opens(WebhookSubscription)]
+public component WebhooksSettings() { render { WebhookSubscriptions(); } }

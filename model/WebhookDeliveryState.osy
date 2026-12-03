@@ -1,0 +1,17 @@
+namespace Osysharp.Webhooks;
+
+/// Where a delivery has got to. ⚠ Appended, never inserted.
+public enum WebhookDeliveryState {
+  /// About to be tried — at once, or when its wait is over.
+  [Label("Sending")] Queued,
+  /// Tried and refused; waiting before the next try.
+  [Label("Waiting to try again")] Retrying,
+  /// The endpoint took it. Its document is kept a little while, then removed.
+  [Label("Delivered")] Delivered,
+  /// Given up on — every attempt was refused. A person may send it again while its document is kept.
+  [Label("Failed")] Failed,
+  /// Its document is gone; the line stays in the log.
+  [Label("Done")] Settled,
+  /// Not sent: its subscription was paused or removed before it went.
+  [Label("Not sent")] Skipped,
+}

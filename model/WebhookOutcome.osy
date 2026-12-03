@@ -1,0 +1,8 @@
+namespace Osysharp.Webhooks;
+
+/// How a delivery ended. ⚠ Appended, never inserted.
+public enum WebhookOutcome {
+  [Label("Delivered")] Delivered,
+  [Label("Gave up")] GaveUp,
+  [Label("Not sent")] Skipped,
+}

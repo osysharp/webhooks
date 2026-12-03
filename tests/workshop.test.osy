@@ -31,7 +31,7 @@ HttpResponse Answer(string url, string body, Dictionary<string, string> headers,
 WebhookCreated Subscribe(string name = "Booking site", string url = "https://hooks.example.test/workshop/b00k1ng",
                          List<string>? events = null) {
   WebhookCreated made = new WebhookCreated();
-  runas (Mia) { made = AddWebhook(name, url, events ?? ["repair-booked", "ready-for-pickup"]); }
+  runas (Mia) { made = WebhookSubscription.Subscribe(name, url, events ?? ["repair-booked", "ready-for-pickup"]); }
   return made;
 }
 

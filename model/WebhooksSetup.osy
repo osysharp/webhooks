@@ -1,0 +1,30 @@
+namespace Osysharp.Webhooks;
+
+// THE CONTRACT — what can be subscribed to, what each document carries, and how patient delivery is.
+//
+// ⚑ EVERY EVENT IS SUBSCRIBABLE, BY ITS OWN NAME. What happens in the app — its own events and every kit's — is what an
+//   endpoint may be sent: each event about a record, under the name the platform derives from its class
+//   (`Events.Name(e)`: an app's `TicketArrived` is "ticket-arrived", a kit's `ArticlePublished` is
+//   "knowledge-base.article-published"), by its label. The app raises them where they happen and names nothing here.
+
+/// `app.Webhooks = new WebhooksSetup { Documents = [new OrderDocument()] };` — only to say what a document carries.
+[AppSetting("Webhooks")]
+public class WebhooksSetup {
+  /// What a document about a kind of record carries — one `WebhookDocument<T>` per record type whose own API shape the
+  /// app wants sent. A record with none is sent as its type and id, which a receiver reads back through the app's API.
+  public List<WebhookDocumentBase> Documents = [];
+  /// How many times one document is tried in TOTAL before it is given up on — the first try included.
+  public int Attempts = 10;
+  /// The wait after the first failed try; each wait after it doubles (1, 2, 4, 8 minutes…), never longer than
+  /// `LongestWait`. Ten tries with these two span about eight and a half hours.
+  public TimeSpan FirstWait = TimeSpan.FromMinutes(1);
+  public TimeSpan LongestWait = TimeSpan.FromHours(6);
+  /// How long a delivery's DOCUMENT is kept once it has been delivered or given up on — what "send it again" needs.
+  /// Then it is removed, and the log keeps only its line. A document carries personal data: keep this short.
+  public TimeSpan KeepBodies = TimeSpan.FromDays(3);
+  /// How long a delivery's line stays in the log.
+  public TimeSpan KeepLog = TimeSpan.FromDays(30);
+  /// A subscription whose deliveries are given up on this many times IN A ROW is paused — nothing more is queued for it
+  /// until a person resumes it — and `WebhookPaused` is raised, for the app to tell whoever looks after it.
+  public int PauseAfter = 5;
+}

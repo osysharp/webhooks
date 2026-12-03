@@ -1,0 +1,46 @@
+# Osysharp.Webhooks — changes
+
+## 1.0.0
+- Grouped into classes (`osy restructure`). Calls move:
+  - `AddWebhook(…)` → `WebhookSubscription.Subscribe(…)`
+  - `Blocked(d, …)` → `d.Blocked(…)`
+  - `ChangeWebhook(…)` → `WebhookSubscription.Edit(…)`
+  - `CheckedEvents(…)` → `WebhookEvents.Checked(…)`
+  - `CheckedUrl(…)` → `WebhookSubscription.CheckedUrl(…)`
+  - `Clip(…)` → `WebhookWords.Clip(…)`
+  - `Days(…)` → `WebhookWords.Days(…)`
+  - `DocumentFor(…)` → `WebhookEvents.DocumentFor(…)`
+  - `Ending(…)` → `WebhookSubscription.Ending(…)`
+  - `Envelope(…)` → `WebhookDelivery.Envelope(…)`
+  - `GiveUp(d, …)` → `d.GiveUp(…)`
+  - `HealthOf(s)` → `s.Health()`
+  - `HostOf(…)` → `WebhookSubscription.HostOf(…)`
+  - `IndentedJson(…)` → `WebhookWords.IndentedJson(…)`
+  - `KeptFor(d)` → `d.KeptFor()`
+  - `MoveWebhook(…)` → `WebhookSubscription.Move(…)`
+  - `NewWebhookSecret()` → `WebhookSubscription.NewSecret()`
+  - `NotAllowed(d)` → `d.NotAllowed()`
+  - `PauseWebhook(…)` → `WebhookSubscription.Pause(…)`
+  - `RemoveBody(d)` → `d.ForgetBody()` (internal: the kit's own delivery run forgets a document)
+  - `RemoveWebhook(…)` → `WebhookSubscription.Unsubscribe(…)`
+  - `ResumeWebhook(…)` → `WebhookSubscription.Resume(…)`
+  - `RollWebhookSecret(…)` → `WebhookSubscription.RollSecret(…)`
+  - `SendTestWebhook(…)` → `WebhookDelivery.SendTest(…)`
+  - `SendWebhookAgain(…)` → `WebhookDelivery.SendAgain(…)`
+  - `Signature(…)` → `WebhookSubscription.Signature(…)`
+  - `SignaturesFor(s, …)` → `s.SignaturesFor(…)`
+  - `SubscriptionById(…)` → `WebhookSubscription.ById(…)`
+  - `SweepWebhookLog(…)` → `WebhookDelivery.SweepLog(…)`
+  - `TailOf(…)` → `WebhookSubscription.TailOf(…)`
+  - `TryToDeliver(d, …)` → `d.TryToDeliver(…)`
+  - `UnixSeconds(…)` → `WebhookDelivery.UnixSeconds(…)`
+  - `VerifyWebhook(…)` → `WebhookSubscription.Verify(…)`
+  - `WaitAfter(…)` → `WebhookDelivery.WaitAfter(…)`
+  - `WebhookEventChoices()` → `WebhookEvents.Choices()`
+  - `WebhookEventWords(…)` → `WebhookWords.EventWords(…)`
+  - `WebhookLines()` → `WebhookSubscription.Lines()`
+  - `WebhookRetentionWords()` → `WebhookWords.RetentionWords()`
+  - `WhyNotSent(d)` → `d.WhyNotSent()`
+- No longer public, so a project cannot call it: `Indent(…)`. It is the package's own now.
+- Published tools, actions and actors keep their names: what calls them by name is unchanged.
+- A project moves when it bumps the kit: `use Osysharp.Webhooks@1;`, then the calls above.

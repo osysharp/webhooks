@@ -1,0 +1,77 @@
+namespace Osysharp.Webhooks;
+
+/// How the webhooks page says things: an event and the log's keeping time in words, a payload indented to read, a
+/// sentence ended and a text clipped to its column.
+public static class WebhookWords {
+  /// `words` ending in exactly one full stop.
+  public static string Sentence(string words) { var w = words.Trim(); return w.EndsWith(".") ? w : w + "."; }
+
+  /// What the log keeps, and for how long — said under its heading.
+  public static string RetentionWords() {
+    var setup = App.Setting<WebhooksSetup>();
+    return $"Every document sent and every try, newest first. A document is kept {Days(setup.KeepBodies)} after it is delivered "
+      + $"or given up on, then removed; its line stays {Days(setup.KeepLog)}.";
+  }
+
+  /// "3 days", "1 day", "12 hours".
+  public static string Days(TimeSpan t) {
+    if (t.TotalDays >= 1) { var d = (int)Math.Floor(t.TotalDays); return d == 1 ? "1 day" : d + " days"; }
+    var h = (int)Math.Floor(t.TotalHours);
+    return h == 1 ? "1 hour" : h + " hours";
+  }
+
+  /// A JSON document laid out for a person to read — one member a line, indented two spaces a level. What the log shows
+  /// of a document: the bytes sent stay as they were (they are what was signed); only their display is laid out. Text that
+  /// is not a JSON object or array comes back as it is — this never refuses.
+  public static string IndentedJson(string text) {
+    var t = text.Trim();
+    if (!t.StartsWith("{") && !t.StartsWith("[")) { return text; }
+    List<string> output = [];
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = 0; i < t.Length; i = i + 1) {
+      var c = t.Substring(i, 1);
+      if (inString) {
+        output.Add(c);
+        if (escaped) { escaped = false; }
+        else if (c == "\\") { escaped = true; }
+        else if (c == "\"") { inString = false; }
+        continue;
+      }
+      if (c == "\"") { inString = true; output.Add(c); continue; }
+      if (c == " " || c == "\n" || c == "\r" || c == "\t") { continue; }
+      if (c == "{" || c == "[") {
+        // An empty object or array stays on one line.
+        var next = i + 1 < t.Length ? t.Substring(i + 1, 1) : "";
+        if ((c == "{" && next == "}") || (c == "[" && next == "]")) { output.Add(c + next); i = i + 1; continue; }
+        depth = depth + 1;
+        output.Add(c + "\n" + Indent(depth));
+        continue;
+      }
+      if (c == "}" || c == "]") {
+        depth = depth > 0 ? depth - 1 : 0;
+        output.Add("\n" + Indent(depth) + c);
+        continue;
+      }
+      if (c == ",") { output.Add(",\n" + Indent(depth)); continue; }
+      if (c == ":") { output.Add(": "); continue; }
+      output.Add(c);
+    }
+    return string.Join("", output);
+  }
+
+  private static string Indent(int depth) {
+    var spaces = "";
+    for (var i = 0; i < depth; i = i + 1) { spaces = spaces + "  "; }
+    return spaces;
+  }
+
+  /// What an event's name reads as — "" when the app no longer has it.
+  public static string EventWords(string name) {
+    var c = WebhookEvents.Choices().FirstOrDefault(x => x.Name == name);
+    return c == null ? "" : c!.Label;
+  }
+
+  public static string Clip(string s, int max) { return s.Length <= max ? s : s.Substring(0, max); }
+}

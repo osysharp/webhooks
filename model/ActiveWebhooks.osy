@@ -1,0 +1,12 @@
+namespace Osysharp.Webhooks;
+
+/// The active subscriptions and what they take — read ONCE for a delivery (`[OncePerDelivery]`): the events one commit
+/// raised are sent out from one read, not one each.
+[OncePerDelivery]
+[SuppressWarning("cost-unbounded-read")]   // the active subscriptions — the app's integrations, set up by hand
+internal ActiveHooks ActiveWebhooks() {
+  var hooks = new ActiveHooks();
+  hooks.Subscriptions = WebhookSubscription.Where(s => s.Active).Include(s => s.Owner).ToList();
+  if (hooks.Subscriptions.Count > 0) { hooks.Takes = WebhookSubscriptionEvent.Where(x => x.Subscription.Active).ToList(); }
+  return hooks;
+}

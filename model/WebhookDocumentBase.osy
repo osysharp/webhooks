@@ -1,0 +1,21 @@
+namespace Osysharp.Webhooks;
+
+/// What a document about one kind of record carries — declare a `WebhookDocument<T>`, never this. Every method runs on
+/// the server, as the app, once the work that raised the event is committed.
+public class WebhookDocumentBase {
+  /// The record type, by full name — `WebhookDocument<T>` answers it.
+  public virtual string Record { get { return ""; } }
+
+  /// The `data` of the document about `record` when `e` happened, as JSON — the app's own API shape, serialized
+  /// (`JsonSerializer.Serialize(DataOf(order))`). Kept unchanged for every retry. "" or null: nothing is sent.
+  public virtual string Data(Entity record, Event e) {
+    return "{\"id\":" + JsonSerializer.Serialize(record.Id.ToString()) + ",\"type\":" + JsonSerializer.Serialize(Records.Type(record)) + "}";
+  }
+
+  /// What the record is called on its line in the delivery log — "#1042". The line outlives the document, so keep
+  /// personal data out of it: a number, never a name. "" for the record's noun.
+  public virtual string Line(Entity record) { return ""; }
+
+  /// A sample document for "Send a test" of event `name` — what `data` looks like, made up.
+  public virtual string Sample(string name) { return "{\"test\":true}"; }
+}

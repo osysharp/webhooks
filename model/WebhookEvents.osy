@@ -1,0 +1,36 @@
+namespace Osysharp.Webhooks;
+
+/// The events an app publishes as webhooks: the ones a subscription may choose, each in words and with a sample
+/// document, and the ones someone subscribes to now.
+public static class WebhookEvents {
+  /// What a document about `record` carries — the app's `WebhookDocument` for its type (or a type it derives from), else
+  /// the platform's default.
+  public static WebhookDocumentBase DocumentFor(string record) {
+    foreach (var d in App.Setting<WebhooksSetup>().Documents) {
+      if (d.Record == record || Records.IsA(record, d.Record)) { return d; }
+    }
+    return new WebhookDocumentBase();
+  }
+
+  /// Every event that can be sent — every event about a record the app and its packages declare, by label.
+  public static List<WebhookEventChoice> Choices() {
+    return Events.Catalog().Where(e => e.About != "")
+      .Select(e => new WebhookEventChoice { Name = e.Name, Label = e.Label, Source = e.About }).ToList();
+  }
+
+  /// The events a subscription takes — at least one, each one the app has.
+  public static List<string> Checked(List<string> events) {
+    var offered = Choices().Select(c => c.Name).ToList();
+    List<string> chosen = [];
+    foreach (var e in events) {
+      var name = e.Trim();
+      if (name == "" || chosen.Contains(name)) { continue; }
+      if (!offered.Contains(name)) {
+        throw new ValidationException($"'{name}' is not an event this app sends. It sends: {string.Join(", ", offered)}.");
+      }
+      chosen.Add(name);
+    }
+    if (chosen.Count == 0) { throw new ValidationException("Choose at least one event to send."); }
+    return chosen;
+  }
+}

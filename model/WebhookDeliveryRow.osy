@@ -1,0 +1,74 @@
+namespace Osysharp.Webhooks;
+
+using Osysharp.Ui;
+
+/// One line of the log: what, where, when, how it went — and, opened, what was sent and what the endpoint said.
+component WebhookDeliveryRow(WebhookDelivery d, string words) {
+  bool open = false;
+  bool showDocument = false;
+  string said = "";
+  action Toggle() { open = !open; }
+  action ToggleDocument() { showDocument = !showDocument; }
+  action Again() {
+    said = "";
+    try { WebhookDelivery.SendAgain(d.Id); said = "Sent again — it is being tried."; } catch (Exception ex) { said = ex.Message; }
+  }
+  live var failed = d.State == WebhookDeliveryState.Failed || (d.State == WebhookDeliveryState.Settled && d.Outcome == WebhookOutcome.GaveUp);
+  live var tone = d.State == WebhookDeliveryState.Retrying || d.State == WebhookDeliveryState.Queued ? Tone.Warning
+               : failed ? Tone.Danger : d.State == WebhookDeliveryState.Skipped ? Tone.Default : Tone.Success;
+  live var status = d.State == WebhookDeliveryState.Settled && d.Outcome != null ? d.Outcome.Value.Label : d.State.Label;
+  render {
+    Stack(gap: 1, py: 2, borderBW: 1, border: Colors.Border, role: UiRole.ListItem,
+          label: words + (d.About != "" ? " " + d.About : "") + " to " + d.SubscriptionName) {
+      Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+        Badge(status, tone: tone);
+        Text(words, fontWeight: FontWeight.Medium, fontSize: FontSize.Label);
+        if (d.About != "") { Text(d.About, fontFamily: Font.Mono, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+        if (d.IsTest) { Badge("Test", tone: Tone.Default); }
+        Text("to " + d.SubscriptionName, fontSize: FontSize.Label, color: Colors.TextSecondary, minW: "0");
+        Spacer();
+        Text($"{d.At:d MMM HH:mm}", fontSize: FontSize.Caption, color: Colors.TextMuted, fontFamily: Font.Mono, whiteSpace: WhiteSpace.Nowrap);
+        IconButton(open ? "Hide the details" : "Show the details", Toggle, size: Size.Sm, tone: Tone.Ghost) {
+          Icon(open ? Icons.ChevronUp : Icons.ChevronDown, size: 14);
+        }
+      }
+      // How many tries, and — when it was taken — the status it was taken with. A refusal says its own status below.
+      Text((d.Attempts == 1 ? "1 try" : d.Attempts + " tries")
+           + (d.Problem == null && d.StatusCode != null ? $" · HTTP {d.StatusCode}" : ""),
+           fontSize: FontSize.Caption, color: Colors.TextMuted);
+      if (d.Problem != null && d.State != WebhookDeliveryState.Delivered && d.Outcome != WebhookOutcome.Delivered) {
+        Text(d.Problem!, fontSize: FontSize.Caption, color: tone == Tone.Default ? Colors.TextMuted : Colors.Danger);
+      }
+      if (d.State == WebhookDeliveryState.Retrying && d.NextAttemptAt != null) {
+        Text($"Next try at {d.NextAttemptAt:HH:mm}.", fontSize: FontSize.Caption, color: Colors.TextMuted);
+      }
+      if (open) {
+        Stack(gap: 2, px: 3, py: 2, rounded: Radius.Md, bg: Colors.Sunken, label: "What was sent") {
+          Text(d.Event + " · " + d.Host, fontFamily: Font.Mono, fontSize: FontSize.Caption, color: Colors.TextMuted);
+          if (d.Body != null) {
+            // Laid out for reading, and folded until asked for: a document is long, and the line above says what it is.
+            Row(gap: 2, align: Align.Center) {
+              Button(showDocument ? "Hide the document" : "Show the document", onPress: ToggleDocument, tone: Tone.Ghost, size: Size.Sm);
+            }
+            if (showDocument) {
+              Box(maxH: "360px", overflow: Overflow.Auto, label: "The document") {
+                Text(WebhookWords.IndentedJson(d.Body!), fontFamily: Font.Mono, fontSize: FontSize.Caption, whiteSpace: "pre-wrap", wordBreak: WordBreak.BreakWord);
+              }
+            }
+          } else {
+            Text(d.BodyRemovedAt != null ? $"The document was removed {d.BodyRemovedAt:d MMM HH:mm} — it is kept only a short while." : "No document.",
+                 fontSize: FontSize.Caption, color: Colors.TextMuted);
+          }
+          if (d.Answer != null && d.Answer != "") {
+            Text("The endpoint answered:", fontSize: FontSize.Caption, color: Colors.TextMuted);
+            Text(d.Answer!, fontFamily: Font.Mono, fontSize: FontSize.Caption, whiteSpace: "pre-wrap", wordBreak: WordBreak.BreakAll);
+          }
+        }
+        if (d.State == WebhookDeliveryState.Failed && d.Body != null) {
+          Row(gap: 2, align: Align.Center) { Button("Send again", onPress: Again, tone: Tone.Primary, size: Size.Sm); }
+        }
+        if (said != "") { Text(said, fontSize: FontSize.Caption, color: Colors.TextSecondary); }
+      }
+    }
+  }
+}

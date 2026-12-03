@@ -1,0 +1,292 @@
+namespace Osysharp.Webhooks;
+
+/// One document to one endpoint — a line in the delivery log.
+public entity WebhookDelivery {
+  /// Where it goes — null once the subscription is removed (the line still names it, as it was).
+  WebhookSubscription? Subscription;
+  [Required, MaxLength(100)] string SubscriptionName;
+  [Required, MaxLength(200)] string Host;
+  /// The event's name — "repair-ready".
+  [Required, MaxLength(140)] string Event;
+  /// The record it is about (none for a test; let go of when the record is deleted — the line stays), and what its
+  /// line calls it ("#1042").
+  [OnDelete(Clear)] Entity? Record;
+  [MaxLength(200)] string About = "";
+  /// "Send a test" — a sample document, tried once.
+  bool IsTest;
+  /// A person asked for it to be sent again after it failed — one more try, even to a paused subscription.
+  bool SentAgain;
+  /// THE DOCUMENT, as signed and sent. Personal data: kept `KeepBodies` after the delivery ends, then removed.
+  [Classification(Personal.Content)] string? Body;
+  /// When it was queued.
+  DateTime At;
+  int Attempts;
+  /// When the next try is due, while it waits.
+  DateTime? NextAttemptAt;
+  DateTime? DeliveredAt;
+  /// When it was delivered, given up on or skipped — what the document's removal counts from.
+  DateTime? EndedAt;
+  /// The status the endpoint last answered with — none when it never answered.
+  int? StatusCode;
+  /// What went wrong on the last try, in a sentence of ours — "HTTP 503", "The endpoint did not answer: …".
+  [MaxLength(500)] string? Problem;
+  /// The start of what the endpoint last answered, in its own words — removed with the document (it can echo it).
+  [Classification(Personal.Content), MaxLength(500)] string? Answer;
+  WebhookOutcome? Outcome;
+  DateTime? BodyRemovedAt;
+  WebhookDeliveryState State;                    // no default — WebhookSending owns it
+
+  security {
+    allow read when ManagesWebhooks;
+    // A test is the managers' to queue; every other line is the kit's run's to write. Nobody edits the record of what
+    // was sent, or removes it before it ages out.
+    allow create when ManagesWebhooks where IsTest;
+    // …and a removed subscription's lines let go of it (`WebhookSubscription.Unsubscribe`) — the only thing a person changes on one.
+    allow update when ManagesWebhooks;
+    deny update SubscriptionName, Host, Event, Record, About, IsTest, SentAgain, Body, At, Attempts, NextAttemptAt, DeliveredAt, EndedAt,
+                StatusCode, Problem, Answer, Outcome, BodyRemovedAt, State;
+    deny delete;
+  }
+
+  /// The document a receiver gets: `{"type": "repairs.ready", "timestamp": "…", "data": {…}}`.
+  public static string Envelope(string evt, DateTime at, string data) {
+    return "{\"type\":" + JsonSerializer.Serialize(evt) + ",\"timestamp\":" + JsonSerializer.Serialize(at.ToString("yyyy-MM-ddTHH:mm:ssZ"))
+      + ",\"data\":" + data + "}";
+  }
+
+  /// How long to wait after `attempts` refused tries: `FirstWait`, doubling, never more than `LongestWait`.
+  public static TimeSpan WaitAfter(int attempts) {
+    var setup = App.Setting<WebhooksSetup>();
+    var wait = setup.FirstWait;
+    for (var i = 1; i < attempts; i = i + 1) {
+      wait = wait + wait;
+      if (wait >= setup.LongestWait) { return setup.LongestWait; }
+    }
+    return wait > setup.LongestWait ? setup.LongestWait : wait;
+  }
+
+  /// How much longer a failed delivery's document is kept — `KeepBodies` from when it ended (a "send again" does not
+  /// extend it).
+  public TimeSpan KeptFor() {
+    var until = (this.EndedAt ?? DateTime.UtcNow) + App.Setting<WebhooksSetup>().KeepBodies;
+    var left = until - DateTime.UtcNow;
+    return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+  }
+
+  /// Why `d` is not to be sent at all — "" when it is. A test goes whatever; anything else only to an active subscription.
+  public string WhyNotSent() {
+    if (this.Subscription == null) { return "Its subscription was removed before it was sent."; }
+    if (this.Body == null) { return "Its document was removed before it was sent."; }
+    if (!this.IsTest && !this.SentAgain && !this.Subscription!.Active) { return "Its subscription was paused before it was sent."; }
+    return "";
+  }
+
+  /// One try: post the document, signed, and record what the endpoint said. True when it took it (any 2xx).
+  ///
+  /// ⚠ A NON-2XX IS DATA, NOT AN EXCEPTION (`Http.*`); a transport failure — DNS, TLS, a refused or internal address, a
+  /// timeout — throws, and is the other half.
+  [SuppressWarning("reliability-outbound-call-unguarded")]
+  public bool TryToDeliver(DateTime now) {
+    var s = this.Subscription!;
+    this.Attempts = this.Attempts + 1;
+    var id = "msg_" + this.Id.ToString().Replace("-", "");
+    var stamp = UnixSeconds(now).ToString();
+    var headers = new Dictionary<string, string>();
+    headers.Add("webhook-id", id);
+    headers.Add("webhook-timestamp", stamp);
+    headers.Add("webhook-signature", s.SignaturesFor(now, id, stamp, this.Body!));
+    var url = Crypto.Decrypt(s.SealedUrl);
+    try {
+      var r = Http.Post(url, this.Body!, "application/json", headers);
+      this.StatusCode = r.StatusCode;
+      if (r.IsSuccess) {
+        this.Problem = null;
+        this.Answer = null;
+        this.NextAttemptAt = null;
+        this.DeliveredAt = now;
+        this.EndedAt = now;
+        this.Outcome = WebhookOutcome.Delivered;
+        s.LastDeliveredAt = now;
+        s.LastTryRefused = false;
+        if (!this.IsTest) { s.FailingInARow = 0; }
+        return true;
+      }
+      this.Problem = r.StatusCode == 410 ? "HTTP 410 — the endpoint says it is gone." : $"HTTP {r.StatusCode}";
+      this.Answer = WebhookWords.Clip(r.Body ?? "", 500);
+    } catch (Exception ex) {
+      this.StatusCode = null;
+      // The URL may be a credential, and a transport error can quote it — said by its host only.
+      this.Problem = WebhookWords.Clip("The endpoint did not answer: " + ex.Message.Replace(url, s.Host), 500);
+      this.Answer = null;
+    }
+    s.LastFailedAt = now;
+    s.LastTryRefused = true;
+    s.LastProblem = this.Problem;
+    Log.Warning("Webhook {Name} to {Host}: try {Attempt} of {Event} refused — {Problem}", s.Name, s.Host, this.Attempts, this.Event, this.Problem);
+    return false;
+  }
+
+  /// Why the platform would refuse to send `d` to its endpoint — "" when it would go: the app's and its organization's
+  /// egress rules, asked with the endpoint's real address (the platform's sentence names its host only).
+  public string NotAllowed() {
+    if (this.Subscription == null) { return ""; }
+    return Http.Refusal(Crypto.Decrypt(this.Subscription!.SealedUrl));
+  }
+
+  /// The try that was not made because the address is not allowed — recorded as a try, in the platform's words.
+  public void Blocked(string why, DateTime now) {
+    var s = this.Subscription!;
+    this.Attempts = this.Attempts + 1;
+    this.StatusCode = null;
+    this.Answer = null;
+    this.Problem = WebhookWords.Clip("Not sent — " + why, 500);
+    s.LastFailedAt = now;
+    s.LastTryRefused = true;
+    s.LastProblem = this.Problem;
+    Log.Warning("Webhook {Name} to {Host}: not sent — its address is not allowed", s.Name, s.Host);
+  }
+
+  /// Every try was refused: the delivery ends, the subscription counts it — and is paused when it keeps failing, or
+  /// `atOnce` (its endpoint says it is gone, a 410; or it may not be reached at all). A test, and a second failure of one
+  /// sent again, count for nothing.
+  public void GiveUp(bool atOnce) {
+    this.NextAttemptAt = null;
+    if (!this.SentAgain || this.EndedAt == null) { this.EndedAt = DateTime.UtcNow; }
+    this.Outcome = WebhookOutcome.GaveUp;
+    if (this.IsTest || this.SentAgain || this.Subscription == null) { return; }
+    var s = this.Subscription!;
+    s.FailingInARow = s.FailingInARow + 1;
+    var setup = App.Setting<WebhooksSetup>();
+    if (s.Active && (s.FailingInARow >= setup.PauseAfter || atOnce)) {
+      s.Active = false;
+      s.Paused = WebhookPause.Failing;
+      s.PausedAt = DateTime.UtcNow;
+      Log.Warning("Webhook {Name} to {Host} paused: {Count} deliveries in a row were given up on — {Problem}", s.Name, s.Host,
+        s.FailingInARow, this.Problem);
+      Raise(new WebhookPaused { Subscription = s, Why = this.Problem ?? "" });
+    }
+  }
+
+  /// The delivery's document is gone — and with it what the endpoint answered; the line stays.
+  internal void ForgetBody() {
+    this.Body = null;
+    this.Answer = null;
+    this.BodyRemovedAt = DateTime.UtcNow;
+  }
+
+  /// Send a failed delivery again — one more try, while its document is kept. Committed.
+  public static void SendAgain(Guid deliveryId) {
+    var d = WebhookDelivery.FirstOrDefault(x => x.Id == deliveryId);
+    if (d == null) { throw new NotFoundException("That delivery is no longer in the log."); }
+    if (d!.State != WebhookDeliveryState.Failed) { throw new ValidationException("Only a delivery that failed is sent again."); }
+    if (d!.Body == null) {
+      throw new ValidationException("Its document has been removed — it was kept for a short while only, so it cannot be sent again.");
+    }
+    if (d!.Subscription == null) { throw new ValidationException("Its subscription was removed."); }
+    WebhookSending.RaiseSendAgain(d!);
+    UnitOfWork.Commit();
+  }
+
+  /// Send `subscriptionId` a sample of `evt` now — one try, on the log like any other. Answers the delivery. Committed.
+  public static Guid SendTest(Guid subscriptionId, string evt) {
+    var s = WebhookSubscription.ById(subscriptionId);
+    var choice = WebhookEvents.Choices().FirstOrDefault(c => c.Name == evt);
+    if (choice == null) { throw new ValidationException("Choose an event to send a sample of."); }
+    var d = new WebhookDelivery {
+      Subscription = s, SubscriptionName = s.Name, Host = s.Host, Event = evt, IsTest = true, At = DateTime.UtcNow,
+      Body = Envelope(evt, DateTime.UtcNow, WebhookEvents.DocumentFor(choice!.Source).Sample(evt)),
+    };
+    UnitOfWork.Commit();
+    return d.Id;
+  }
+
+  /// Seconds since 1970-01-01 UTC — the Standard Webhooks timestamp.
+  public static long UnixSeconds(DateTime at) { return (long)(at - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds; }
+
+  /// One tick at `now`: up to 500 finished lines older than `KeepLog` leave the log. Answers how many left.
+  public static int SweepLog(DateTime now) {
+    var cutoff = now - App.Setting<WebhooksSetup>().KeepLog;
+    var gone = 0;
+    foreach (var d in WebhookDelivery.Where(x => x.EndedAt != null && x.EndedAt < cutoff
+        && (x.State == WebhookDeliveryState.Settled || x.State == WebhookDeliveryState.Skipped)).Take(500).ToList()) {
+      d.Delete();
+      gone = gone + 1;
+    }
+    return gone;
+  }
+}
+
+/// Sends each delivery after the commit that wrote it, retries it with doubling waits, gives up in the end, and removes
+/// its document once it has been kept long enough.
+public workflow WebhookSending {
+  Tracks    = WebhookDelivery.State;
+  Autostart = true;
+  Initial   = Queued;
+
+  /// A person asked for a failed delivery to be sent again — one more try.
+  event SendAgain();
+
+  state Queued {
+    Expire { Within = TimeSpan.Zero; Accrues = false; }
+    on Expire {
+      var d = this.Item;
+      var why = d.WhyNotSent();
+      if (why != "") {
+        d.Problem = why;
+        d.Outcome = WebhookOutcome.Skipped;
+        d.EndedAt = DateTime.UtcNow;
+        d.Body = null;
+        d.BodyRemovedAt = d.EndedAt;
+        goto Skipped;
+      }
+      // ⛔ ASKED AGAIN AT EVERY SEND: an organization may have taken the host off its allowed list since the
+      //    subscription was made. Not sent, not retried (nothing changes by waiting), and the subscription is paused
+      //    at once with the platform's sentence — the app is told, as for any pause.
+      var blocked = d.NotAllowed();
+      if (blocked != "") {
+        d.Blocked(blocked, DateTime.UtcNow);
+        d.GiveUp(true);
+        goto Failed;
+      }
+      if (d.TryToDeliver(DateTime.UtcNow)) { goto Delivered; }
+      if (d.IsTest || d.SentAgain || d.Attempts >= App.Setting<WebhooksSetup>().Attempts || d.StatusCode == 410) {
+        d.GiveUp(d.StatusCode == 410);
+        goto Failed;
+      }
+      d.NextAttemptAt = DateTime.UtcNow + WebhookDelivery.WaitAfter(d.Attempts);
+      goto Retrying;
+    }
+  }
+
+  /// Refused; waiting before the next try — one minute, then two, four, eight…, never more than `LongestWait`.
+  state Retrying {
+    Expire { Within = WebhookDelivery.WaitAfter(this.Item.Attempts); Accrues = false; }
+    on Expire { goto Queued; }
+  }
+
+  /// Delivered. The document is kept `KeepBodies`, then removed.
+  state Delivered {
+    Expire { Within = App.Setting<WebhooksSetup>().KeepBodies; Accrues = false; }
+    on Expire {
+      this.Item.ForgetBody();
+      goto Settled;
+    }
+  }
+
+  /// Given up on. A person may send it again while its document is kept; then it is removed.
+  state Failed {
+    on SendAgain {
+      this.Item.NextAttemptAt = null;
+      this.Item.SentAgain = true;
+      goto Queued;
+    }
+    Expire { Within = this.Item.KeptFor(); Accrues = false; }
+    on Expire {
+      this.Item.ForgetBody();
+      goto Settled;
+    }
+  }
+
+  terminal success Settled { }
+  terminal cancel Skipped { }
+}

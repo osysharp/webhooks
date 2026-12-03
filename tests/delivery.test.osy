@@ -53,7 +53,7 @@ void a_refused_document_is_tried_again_with_doubling_waits_then_given_up() {
   Assert.Equal(3, Log()[0].Attempts);
   Assert.Equal(new DateTime(2030, 5, 6, 9, 7, 0), Log()[0].NextAttemptAt);
   for (var tries = 3; tries < 10; tries = tries + 1) {
-    TestClock.Advance(WaitAfter(tries));
+    TestClock.Advance(WebhookDelivery.WaitAfter(tries));
     Background.Settle();
   }
   var ended = Log()[0];
@@ -62,7 +62,7 @@ void a_refused_document_is_tried_again_with_doubling_waits_then_given_up() {
   Assert.Equal(10, ended.Attempts);
   Assert.Equal(10, Received.Count());
   // About eight and a half hours, start to end.
-  Assert.Equal(TimeSpan.FromMinutes(256), WaitAfter(9));
+  Assert.Equal(TimeSpan.FromMinutes(256), WebhookDelivery.WaitAfter(9));
   runas (Mia) {
     var s = WebhookSubscription.Single();
     Assert.Equal(1, s.FailingInARow);
@@ -83,7 +83,7 @@ void a_subscription_that_keeps_failing_is_paused_and_the_app_told() {
   }
   Background.Settle();
   for (var tries = 1; tries < 10; tries = tries + 1) {
-    TestClock.Advance(WaitAfter(tries));
+    TestClock.Advance(WebhookDelivery.WaitAfter(tries));
     Background.Settle();
   }
   runas (Mia) {
@@ -91,7 +91,7 @@ void a_subscription_that_keeps_failing_is_paused_and_the_app_told() {
     Assert.False(s.Active);
     Assert.Equal(WebhookPause.Failing, s.Paused);
     Assert.Equal(5, s.FailingInARow);
-    Assert.Contains("Paused", HealthOf(s));
+    Assert.Contains("Paused", s.Health());
   }
   runas (Olga) { Assert.Equal("The webhook “Booking site” was paused: HTTP 500", WorkshopNotice.Single().Says); }
   // Paused: a sixth booking is not even queued.
@@ -99,7 +99,7 @@ void a_subscription_that_keeps_failing_is_paused_and_the_app_told() {
   Assert.Equal(5, Log().Count);
   // Resumed with the endpoint fixed: the next one goes.
   Http.Post.Stub((url, body, headers) => Answer(url, body, headers, 200));
-  runas (Mia) { ResumeWebhook(WebhookSubscription.Single().Id); }
+  runas (Mia) { WebhookSubscription.Resume(WebhookSubscription.Single().Id); }
   Booked("Seven");
   Assert.Equal(WebhookDeliveryState.Delivered, Log()[5].State);
 }
@@ -125,12 +125,12 @@ void a_failed_document_is_sent_again_when_a_person_asks() {
   Subscribe();
   Booked("Fixie");
   for (var tries = 1; tries < 10; tries = tries + 1) {
-    TestClock.Advance(WaitAfter(tries));
+    TestClock.Advance(WebhookDelivery.WaitAfter(tries));
     Background.Settle();
   }
   Assert.Equal(WebhookDeliveryState.Failed, Log()[0].State);
   Http.Post.Stub((url, body, headers) => Answer(url, body, headers, 200));
-  runas (Mia) { SendWebhookAgain(WebhookDelivery.Single().Id); }
+  runas (Mia) { WebhookDelivery.SendAgain(WebhookDelivery.Single().Id); }
   Background.Settle();
   var line = Log()[0];
   Assert.Equal(WebhookDeliveryState.Delivered, line.State);
@@ -138,7 +138,7 @@ void a_failed_document_is_sent_again_when_a_person_asks() {
   runas (Mia) {
     // Only a failed one is sent again.
     Assert.Equal("Only a delivery that failed is sent again.",
-                 Assert.Throws<ValidationException>(() => SendWebhookAgain(WebhookDelivery.Single().Id)).Message);
+                 Assert.Throws<ValidationException>(() => WebhookDelivery.SendAgain(WebhookDelivery.Single().Id)).Message);
   }
 }
 
@@ -147,14 +147,14 @@ void a_failed_document_is_sent_again_when_a_person_asks() {
 void a_paused_or_removed_subscription_is_sent_nothing() {
   Http.Post.Stub((url, body, headers) => Answer(url, body, headers, 200));
   var made = Subscribe();
-  runas (Mia) { PauseWebhook(made.Id); }
+  runas (Mia) { WebhookSubscription.Pause(made.Id); }
   Booked("Recumbent");
   Assert.Equal(0, Received.Count());
   Assert.Equal(0, Log().Count);
-  runas (Mia) { ResumeWebhook(made.Id); }
+  runas (Mia) { WebhookSubscription.Resume(made.Id); }
   Booked("Unicycle");
   Assert.Equal(1, Received.Count());
-  runas (Mia) { RemoveWebhook(made.Id); }
+  runas (Mia) { WebhookSubscription.Unsubscribe(made.Id); }
   Booked("Penny-farthing");
   Assert.Equal(1, Received.Count());
   // Its line outlives it, naming it as it was.
@@ -166,11 +166,11 @@ void a_paused_or_removed_subscription_is_sent_nothing() {
 void a_test_is_a_sample_tried_once_that_counts_for_nothing() {
   Http.Post.Stub((url, body, headers) => Answer(url, body, headers, 500));
   var made = Subscribe();
-  runas (Mia) { SendTestWebhook(made.Id, "ready-for-pickup"); }
+  runas (Mia) { WebhookDelivery.SendTest(made.Id, "ready-for-pickup"); }
   Background.Settle();
   var got = Received.Single();
   Assert.Contains("A sample bike", got.Body);
-  Assert.True(VerifyWebhook(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
+  Assert.True(WebhookSubscription.Verify(made.Secret, got.MessageId, got.Timestamp, got.Signature, got.Body));
   var line = Log()[0];
   Assert.Equal(WebhookDeliveryState.Failed, line.State);
   Assert.Equal(1, line.Attempts);
@@ -185,13 +185,13 @@ void a_test_is_a_sample_tried_once_that_counts_for_nothing() {
 [runas(Mia)]
 void a_subscription_is_refused_with_a_sentence_that_says_why() {
   Assert.Equal("A webhook goes to an https:// address — what it carries is signed, and must not be read on the way.",
-               Assert.Throws<ValidationException>(() => AddWebhook("Plain", "http://hooks.example.test/x", ["repair-booked"])).Message);
+               Assert.Throws<ValidationException>(() => WebhookSubscription.Subscribe("Plain", "http://hooks.example.test/x", ["repair-booked"])).Message);
   Assert.Equal("'localhost' is not a host that can be reached from the internet.",
-               Assert.Throws<ValidationException>(() => AddWebhook("Local", "https://localhost/x", ["repair-booked"])).Message);
+               Assert.Throws<ValidationException>(() => WebhookSubscription.Subscribe("Local", "https://localhost/x", ["repair-booked"])).Message);
   Assert.Equal("Choose at least one event to send.",
-               Assert.Throws<ValidationException>(() => AddWebhook("None", "https://hooks.example.test/x", [])).Message);
+               Assert.Throws<ValidationException>(() => WebhookSubscription.Subscribe("None", "https://hooks.example.test/x", [])).Message);
   Assert.Equal("'repair-painted' is not an event this app sends. It sends: webhooks.webhook-paused, ready-for-pickup, repair-booked, repair-collected.",
-               Assert.Throws<ValidationException>(() => AddWebhook("Odd", "https://hooks.example.test/x", ["repair-painted"])).Message);
+               Assert.Throws<ValidationException>(() => WebhookSubscription.Subscribe("Odd", "https://hooks.example.test/x", ["repair-painted"])).Message);
   Assert.Equal("Give the subscription a name — it is how you will recognise it in the list.",
-               Assert.Throws<ValidationException>(() => AddWebhook(" ", "https://hooks.example.test/x", ["repair-booked"])).Message);
+               Assert.Throws<ValidationException>(() => WebhookSubscription.Subscribe(" ", "https://hooks.example.test/x", ["repair-booked"])).Message);
 }

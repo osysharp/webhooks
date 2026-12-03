@@ -116,6 +116,6 @@ void a_subscription_paused_for_failing_says_why_and_a_failed_delivery_can_be_sen
 [Test]
 void a_document_is_laid_out_one_member_a_line() {
   Assert.Equal("{\n  \"type\": \"repair-booked\",\n  \"data\": {\n    \"bike\": \"Cargo, \\\"blue\\\" {x}\",\n    \"tags\": [\n      1,\n      2\n    ],\n    \"extra\": {}\n  }\n}",
-               IndentedJson("{\"type\":\"repair-booked\",\"data\":{\"bike\":\"Cargo, \\\"blue\\\" {x}\",\"tags\":[1,2],\"extra\":{}}}"));
-  Assert.Equal("not json", IndentedJson("not json"));
+               WebhookWords.IndentedJson("{\"type\":\"repair-booked\",\"data\":{\"bike\":\"Cargo, \\\"blue\\\" {x}\",\"tags\":[1,2],\"extra\":{}}}"));
+  Assert.Equal("not json", WebhookWords.IndentedJson("not json"));
 }

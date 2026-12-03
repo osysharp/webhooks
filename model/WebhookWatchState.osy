@@ -1,0 +1,7 @@
+namespace Osysharp.Webhooks;
+
+/// Whether the hourly clock runs. ⚠ Appended, never inserted.
+public enum WebhookWatchState {
+  [Label("Checking hourly")] Watching,
+  [Label("Stopped")] Stopped,
+}

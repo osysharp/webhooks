@@ -1,0 +1,15 @@
+namespace Osysharp.Webhooks;
+
+/// One subscription as the page lists it — everything a row says, read in one go.
+public class WebhookLine {
+  public Guid Id;
+  public string Name = "";
+  public string Where = "";
+  public bool Active;
+  public WebhookPause? Paused;
+  public string Events = "";
+  public List<string> EventNames = [];
+  public string Health = "";
+  public bool Failing;
+  public string SecretEnding = "";
+}
