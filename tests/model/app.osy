@@ -20,9 +20,9 @@ policy ManagesWebhooks => RoleGrant.Any(g => g.Member == user && (g.Role == Work
 entity Person : Principal {
   [MaxLength(200)] string CodeHash = "";
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
-    deny read CodeHash when !IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
+    deny read CodeHash when !RoleGrant.IsAuthenticator;
   }
 }
 
